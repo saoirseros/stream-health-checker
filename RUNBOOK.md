@@ -20,6 +20,9 @@ Use the commands below from a Linux host with network access to the stream. Repl
 ### Suggested next step
 - Fetch the URL from both the affected client network and the origin network. Confirm the playlist path and origin health, then compare the origin response with the CDN response.
 
+### Verify after fix
+- Re-run the checker from the affected client network and confirm the playlist returns HTTP 200 without timing out.
+
 ### Escalation criteria
 - Escalate to the CDN or origin on-call if playback is still unavailable after 15 minutes, or immediately if multiple channels are affected.
 
@@ -39,6 +42,9 @@ Use the commands below from a Linux host with network access to the stream. Repl
 
 ### Suggested next step
 - Verify that the exact segment path exists at the origin and compare it with the playlist URI. If it exists only at the origin, purge or refresh the affected CDN object.
+
+### Verify after fix
+- Re-fetch the playlist and the affected segment from the viewer-facing CDN URL; confirm the segment returns HTTP 200 and is still listed in the playlist.
 
 ### Escalation criteria
 - Escalate to the origin and CDN teams if new segments continue returning 404 for more than 5 minutes or if viewers cannot resume playback.
@@ -61,6 +67,9 @@ Use the commands below from a Linux host with network access to the stream. Repl
 ### Suggested next step
 - Compare segment timing and throughput from another network and against a lower-bitrate variant. Check CDN and origin load before changing encoder settings.
 
+### Verify after fix
+- Re-run the segment checks from the affected network and confirm download times and throughput remain stable across several newly published segments.
+
 ### Escalation criteria
 - Escalate to the CDN or network on-call if slow downloads persist for 10 minutes, affect multiple viewers, or cause repeated rebuffering.
 
@@ -81,6 +90,9 @@ Use the commands below from a Linux host with network access to the stream. Repl
 ### Suggested next step
 - Check encoder and ingest logs for the last published media sequence. Confirm whether new segments exist at the origin before restarting or failing over the ingest pipeline.
 
+### Verify after fix
+- Check the live playlist twice, at least one target duration apart, and confirm the media sequence advances and new segments are reachable.
+
 ### Escalation criteria
 - Escalate to the live-ingest on-call immediately if the sequence remains stalled for two target durations or the stream is on air.
 
@@ -99,6 +111,9 @@ Use the commands below from a Linux host with network access to the stream. Repl
 
 ### Suggested next step
 - Compare ffprobe output with the encoder profile and master playlist declarations. Correct the encoder configuration or update the manifest, then inspect a newly published segment.
+
+### Verify after fix
+- Inspect a newly published segment with ffprobe and confirm its audio/video streams match the master playlist declarations.
 
 ### Escalation criteria
 - Escalate to the encoding team if the mismatch persists for 10 minutes, affects all variants, or removes audio/video for viewers.
@@ -121,6 +136,9 @@ Use the commands below from a Linux host with network access to the stream. Repl
 
 ### Suggested next step
 - Compare answers from the configured resolver and a public resolver. Verify the authoritative record and TTL, then correct the record or resolver configuration if they disagree.
+
+### Verify after fix
+- Resolve the hostname again using the affected network's resolver, then re-run the playlist fetch and confirm it succeeds.
 
 ### Escalation criteria
 - Escalate to the DNS/network on-call if resolution is still failing after 10 minutes or affects more than one stream hostname.

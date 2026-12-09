@@ -5,6 +5,7 @@ from io import StringIO
 
 from stream_health_checker.diagnosis import Finding, Layer, Severity
 from stream_health_checker.reports import (
+    SupportContext,
     exit_code_for_findings,
     print_console_summary,
     write_reports,
@@ -36,6 +37,7 @@ def test_runbook_has_all_failure_types_and_drives_suggestions() -> None:
     assert entry is not None
     assert entry.title == "DNS failure"
     assert entry.suggested_next_step.startswith("Compare answers")
+    assert entry.verification_steps
     assert entry.escalation_criteria
     assert entry.commands
 
@@ -88,6 +90,47 @@ def test_reports_include_same_findings_runbook_guidance_and_commands(tmp_path) -
     assert report["findings"][0]["suggested_next_step"].startswith("Compare segment timing")
     assert report["findings"][0]["runbook_section"] == "Slow segments"
     assert report["commands_used"] == ["curl -I https://cdn.test/segment1.ts"]
+
+
+def test_reports_include_case_context_customer_draft_and_recovery_handoff(tmp_path) -> None:
+    finding = Finding(
+        "Segment segment1.ts",
+        Severity.CRITICAL,
+        Layer.CDN_ORIGIN,
+        "HTTP request returned status 404",
+        {"http_status": 404},
+    )
+    context = SupportContext(
+        case_id="INC-123",
+        symptom="Playback stops after a short time",
+        impact="Viewers in one region are affected",
+        region="us-west",
+        player="Web player",
+        first_seen_utc="2026-12-09T18:00:00Z",
+        next_update_utc="2026-12-09T18:30:00Z",
+    )
+
+    markdown_path, json_path = write_reports(
+        "https://cdn.test/master.m3u8",
+        [finding],
+        report_dir=tmp_path,
+        support_context=context,
+    )
+
+    markdown = markdown_path.read_text(encoding="utf-8")
+    report = json.loads(json_path.read_text(encoding="utf-8"))
+    assert "## Customer Update (Draft)" in markdown
+    assert "Case INC-123:" in markdown
+    assert "## Internal Handoff" in markdown
+    assert "## Verify After Fix" in markdown
+    assert "returns HTTP 200" in markdown
+    assert report["support_context"]["region"] == "us-west"
+    assert "by 2026-12-09T18:30:00Z" in report["customer_update_draft"]
+    handoff = report["internal_handoff"]
+    assert handoff["key_findings"][0]["layer"] == "CDN/ORIGIN"
+    assert handoff["next_actions"][0]["runbook_section"] == "Segment 404s"
+    assert handoff["verify_after_fix"][0]["steps"]
+    assert handoff["escalation_criteria"][0]["criteria"]
 
 
 def test_console_summary_groups_checks_and_uses_colors_when_enabled() -> None:

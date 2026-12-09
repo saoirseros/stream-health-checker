@@ -66,7 +66,22 @@ Or invoke the Python package directly:
 PYTHONPATH=. python3 -m stream_health_checker "https://example.com/path/master.m3u8"
 ```
 
-The checker prints one pass/warn/fail line per check and writes paired files to `reports/<timestamp>.md` and `reports/<timestamp>.json`.
+Optional support-case details can be added to either command. They appear in the report along with a customer update draft and an internal handoff:
+
+```bash
+bash check_stream.sh "https://example.com/path/master.m3u8" \
+  --case-id INC-123 \
+  --symptom "Playback buffers after 30 seconds" \
+  --impact "Several viewers in one region are affected" \
+  --region "us-west" \
+  --player "Web player" \
+  --first-seen-utc "2026-12-09T18:00:00Z" \
+  --next-update-utc "2026-12-09T18:30:00Z"
+```
+
+All case fields are optional. Do not put passwords, tokens, or other secrets in them; values are written to the local Markdown and JSON reports. The customer update is a draft and is never sent automatically. The checker prints one pass/warn/fail line per check and writes paired files to `reports/<timestamp>.md` and `reports/<timestamp>.json`.
+
+The report includes a **Verify After Fix** checklist selected from the runbook. Once an operator applies an approved fix, they can re-run the checker and use that checklist to confirm recovery.
 
 Exit codes:
 
@@ -91,6 +106,20 @@ bash check_stream.sh "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
 ```
 
 An HTTP 200 response does not guarantee that the stream remains healthy or that every client can play it.
+
+## Support workflow
+
+The project is designed to demonstrate a practical first-line support loop:
+
+| Support responsibility | Project evidence |
+| --- | --- |
+| Reproduce and investigate a reported issue | `lab/` creates repeatable failures; the checker records measurements and suspected layers. |
+| Follow a support procedure | `RUNBOOK.md` provides manual checks, next steps, escalation criteria, and recovery verification. |
+| Gather and hand off useful details | Optional case context is included in the report with a structured internal handoff. |
+| Keep a customer informed | The report drafts a plain-language update; an engineer reviews and sends it through the normal channel. |
+| Explain technical evidence | Findings include severity, suspected layer, raw evidence, and runbook guidance in Markdown and JSON. |
+
+This tool does not contact customers, alter production streams, or replace a team's ticketing system.
 
 ## Sample report
 
@@ -171,6 +200,7 @@ less "$latest_report"
 - Segment checks sample only the last three listed segments. Media inspection uses one successful sample, selected from the highest-bandwidth reachable variant.
 - The live freshness check waits one full target duration, so checking a live stream can take several seconds.
 - The tool has no credentials, custom-header, DRM, or authentication configuration. It does not test playback in a real player.
+- Support context is supplied by the operator and is not independently verified. Review the customer update before sharing it.
 - A `requests` download reads the response body into memory. This is intended for small manifests and a few sampled segments, not bulk media downloads.
 - Public test streams and CDN behavior can change; confirm results from the network and player relevant to the incident.
 

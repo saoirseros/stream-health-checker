@@ -2,8 +2,8 @@
 
 ## How data flows
 
-1. `check_stream.sh` checks the machine's Python, `requests`, `ffprobe`, and `curl` dependencies, then runs the Python package.
-2. `stream_health_checker/cli.py` validates the URL and checks runtime dependencies.
+1. `check_stream.sh` checks the machine's Python, `requests`, `ffprobe`, and `curl` dependencies, then passes the URL and any optional support-case details to the Python package.
+2. `stream_health_checker/cli.py` validates the URL, checks runtime dependencies, and collects optional case context such as symptom, impact, and update time.
 3. `stream_health_checker/checker.py` coordinates the network probes, playlist parser, media inspector, and live check.
 4. `stream_health_checker/network.py` records DNS and TCP preflight timings, fetches the playlist and segments with `requests`, and calculates segment throughput.
 5. `stream_health_checker/playlist.py` turns the playlist text into Python objects containing variants or media segment details.
@@ -11,13 +11,13 @@
 7. `stream_health_checker/live.py` fetches a live playlist twice, waiting one target duration, and compares media sequence numbers.
 8. `stream_health_checker/diagnosis.py` converts measurements into findings with an OK/WARN/CRITICAL severity and a suspected layer.
 9. `stream_health_checker/runbook.py` loads next steps and escalation guidance from `RUNBOOK.md`.
-10. `stream_health_checker/reports.py` prints the console summary and writes timestamped Markdown and JSON reports.
+10. `stream_health_checker/reports.py` prints the console summary and writes timestamped Markdown and JSON reports, including a customer update draft and structured internal handoff.
 
 ## Modules in plain English
 
 ### `stream_health_checker/cli.py` and `__main__.py`
 
-`__main__.py` makes `python -m stream_health_checker` work. The CLI parses the URL, checks that the URL is HTTP(S), verifies `requests` and `ffprobe`, then calls the checker. It prints the summary and returns the exit code that corresponds to the most severe finding.
+`__main__.py` makes `python -m stream_health_checker` work. The CLI parses the URL and optional support-case fields, checks that the URL is HTTP(S), verifies `requests` and `ffprobe`, then calls the checker. It prints the summary and returns the exit code that corresponds to the most severe finding.
 
 ### `stream_health_checker/checker.py`
 
@@ -45,11 +45,11 @@ This module turns raw results into `Finding` objects. Every finding has a check 
 
 ### `stream_health_checker/runbook.py` and `RUNBOOK.md`
 
-The Markdown runbook is the source of symptoms, manual verification commands, likely causes, suggested next steps, and escalation criteria. The loader validates required sections and selects the relevant section for each actionable finding.
+The Markdown runbook is the source of symptoms, manual verification commands, likely causes, suggested next steps, post-fix verification, and escalation criteria. The loader validates required sections and selects the relevant section for each actionable finding.
 
 ### `stream_health_checker/reports.py`
 
-The console summary groups findings by check and displays the highest severity for that check. The report writer uses the same findings to create Markdown and JSON files, including runbook-derived next steps and escalation criteria.
+The console summary groups findings by check and displays the highest severity for that check. The report writer uses the same findings to create Markdown and JSON files, including optional case context, a customer update draft, internal handoff, and runbook-derived next steps, recovery checks, and escalation criteria.
 
 ### `lab/`
 

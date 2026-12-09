@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -ne 1 ]]; then
-  echo "Usage: check_stream.sh <url>" >&2
+if [[ $# -lt 1 ]]; then
+  echo "Usage: check_stream.sh <url> [support context options]" >&2
   exit 3
 fi
 
@@ -26,4 +26,4 @@ fi
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$SCRIPT_DIR"
 export PYTHONPATH="$PROJECT_ROOT${PYTHONPATH:+:$PYTHONPATH}"
-exec python3 -m stream_health_checker "$1"
+exec python3 -m stream_health_checker "$@"

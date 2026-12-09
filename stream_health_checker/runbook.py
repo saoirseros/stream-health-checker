@@ -30,6 +30,7 @@ class RunbookEntry:
     commands: tuple[str, ...]
     likely_cause: str
     suggested_next_step: str
+    verification_steps: tuple[str, ...]
     escalation_criteria: str
 
 
@@ -69,6 +70,7 @@ def load_runbook(path: Path = RUNBOOK_PATH) -> dict[str, RunbookEntry]:
         "linux commands to verify manually",
         "likely cause",
         "suggested next step",
+        "verify after fix",
         "escalation criteria",
     )
     for key, title in FAILURE_TITLES.items():
@@ -84,6 +86,10 @@ def load_runbook(path: Path = RUNBOOK_PATH) -> dict[str, RunbookEntry]:
             commands=tuple(line.removeprefix("- ").strip() for line in section["linux commands to verify manually"]),
             likely_cause=_paragraph(section["likely cause"]),
             suggested_next_step=_paragraph(section["suggested next step"]),
+            verification_steps=tuple(
+                line.removeprefix("- ").strip()
+                for line in section["verify after fix"]
+            ),
             escalation_criteria=_paragraph(section["escalation criteria"]),
         )
     return entries

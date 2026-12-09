@@ -22,6 +22,17 @@ def build_parser() -> argparse.ArgumentParser:
         description="Diagnose the health of an HTTP Live Streaming (HLS) stream."
     )
     parser.add_argument("url", help="HTTP or HTTPS URL of an HLS playlist")
+    parser.add_argument("--case-id", help="Support case identifier")
+    parser.add_argument("--symptom", help="Customer-reported playback symptom")
+    parser.add_argument("--impact", help="Reported viewer or business impact")
+    parser.add_argument("--region", help="Affected viewer region")
+    parser.add_argument("--player", help="Affected player or device")
+    parser.add_argument(
+        "--first-seen-utc", help="When the issue was first observed, in UTC"
+    )
+    parser.add_argument(
+        "--next-update-utc", help="When the next customer update is due, in UTC"
+    )
     return parser
 
 
@@ -53,13 +64,34 @@ def main(argv: list[str] | None = None) -> int:
         return 3
 
     from .checker import run_diagnostics
-    from .reports import exit_code_for_findings, print_console_summary, write_reports
+    from .reports import (
+        SupportContext,
+        exit_code_for_findings,
+        print_console_summary,
+        write_reports,
+    )
     from .runbook import RunbookError
 
     try:
         findings, commands = run_diagnostics(args.url, ffprobe_path=ffprobe_path)
         print_console_summary(findings)
-        markdown_path, json_path = write_reports(args.url, findings, commands)
+        context_values = (
+            args.case_id,
+            args.symptom,
+            args.impact,
+            args.region,
+            args.player,
+            args.first_seen_utc,
+            args.next_update_utc,
+        )
+        support_context = (
+            SupportContext(*context_values)
+            if any(value is not None for value in context_values)
+            else None
+        )
+        markdown_path, json_path = write_reports(
+            args.url, findings, commands, support_context=support_context
+        )
     except (OSError, RunbookError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 3
