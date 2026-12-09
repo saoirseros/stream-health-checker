@@ -31,7 +31,7 @@ def test_parses_media_sequence_segments_and_endlist() -> None:
     assert playlist.kind == "media"
     assert playlist.target_duration == 6
     assert playlist.media_sequence == 42
-    assert [segment.duration for segment in playlist.segments] == [5.5, 6.0]
+    assert [segment.duration for segment in playlist.segments] == [5.5, 6.0, 5.2, 5.9, 6.1]
     assert playlist.end_list is True
 
 
