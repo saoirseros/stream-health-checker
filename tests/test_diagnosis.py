@@ -70,6 +70,25 @@ def test_media_playlist_long_segment_is_manifest_warning() -> None:
     )
 
 
+def test_master_variant_finding_lists_declared_details() -> None:
+    playlist = parse_playlist(
+        '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1200000,RESOLUTION=1280x720,CODECS="avc1.4d401f,mp4a.40.2"\n720p.m3u8\n'
+    )
+
+    finding = next(
+        finding for finding in diagnose_playlist(playlist) if finding.check == "Master variants"
+    )
+
+    assert finding.evidence["variants"] == [
+        {
+            "uri": "720p.m3u8",
+            "bandwidth_bps": 1_200_000,
+            "resolution": "1280x720",
+            "codecs": "avc1.4d401f,mp4a.40.2",
+        }
+    ]
+
+
 def test_low_segment_throughput_is_warning() -> None:
     segment = Segment("seg.ts", 4)
     probe = SegmentProbe(

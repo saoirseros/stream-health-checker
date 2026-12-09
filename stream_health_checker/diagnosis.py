@@ -137,7 +137,18 @@ def diagnose_playlist(playlist: Playlist) -> list[Finding]:
             findings.append(
                 Finding("Master variants", Severity.OK, Layer.MANIFEST,
                         f"Found {len(playlist.variants)} variants",
-                        {"variant_count": len(playlist.variants)})
+                        {
+                            "variant_count": len(playlist.variants),
+                            "variants": [
+                                {
+                                    "uri": variant.uri,
+                                    "bandwidth_bps": variant.bandwidth,
+                                    "resolution": variant.resolution,
+                                    "codecs": variant.codecs,
+                                }
+                                for variant in playlist.variants
+                            ],
+                        })
             )
         return findings
 
