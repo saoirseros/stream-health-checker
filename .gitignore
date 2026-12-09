@@ -3,3 +3,9 @@ __pycache__/
 .pytest_cache/
 .venv/
 reports/
+lab/stream/
+lab/*.pid
+lab/*.log
+lab/stream_dir
+lab/port
+lab/live.m3u8.backup
