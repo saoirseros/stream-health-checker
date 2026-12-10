@@ -171,7 +171,7 @@ ls -t reports/*.md | head -n 1
 
 Available scenarios:
 
-- `missing-segment`: removes a currently listed segment so it returns 404.
+- `missing-segment`: removes a segment sampled by the checker and freezes the playlist so it reliably returns 404.
 - `stalled`: stops ffmpeg so the live playlist stops advancing.
 - `bad-playlist`: stops ffmpeg and corrupts the playlist.
 - `slow`: replaces the server with one that delays each response by three seconds.

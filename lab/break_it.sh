@@ -21,13 +21,28 @@ case "$1" in
       echo "error: playlist not found at $PLAYLIST" >&2
       exit 1
     fi
-    segment="$(grep -E '\.(ts|m4s)$' "$PLAYLIST" | tail -n 1)"
+    # The checker probes the last three listed segments, so break one of those.
+    segment="$(grep -E '\.(ts|m4s)$' "$PLAYLIST" | tail -n 3 | head -n 1)"
     if [[ -z "$segment" || "$segment" == */* || ! -f "$STREAM_DIR/$segment" ]]; then
       echo "error: could not safely identify a listed segment to remove" >&2
       exit 1
     fi
+    if [[ -f "$SCRIPT_DIR/ffmpeg.pid" ]]; then
+      ffmpeg_pid="$(cat "$SCRIPT_DIR/ffmpeg.pid")"
+      process_args="$(ps -p "$ffmpeg_pid" -o args= 2>/dev/null || true)"
+      if [[ "$process_args" != *"$STREAM_DIR/live.m3u8"* ]]; then
+        echo "error: recorded process is not the lab ffmpeg command" >&2
+        exit 1
+      fi
+      if [[ ! -f "$SCRIPT_DIR/live.m3u8.backup" ]]; then
+        cp -- "$PLAYLIST" "$SCRIPT_DIR/live.m3u8.backup"
+      fi
+      kill -9 "$ffmpeg_pid"
+      rm -f -- "$SCRIPT_DIR/ffmpeg.pid"
+    fi
     rm -- "$STREAM_DIR/$segment"
-    echo "Removed $segment; run the checker before the playlist window advances."
+    printf '#EXT-X-ENDLIST\n' >> "$PLAYLIST"
+    echo "Removed $segment and froze the playlist; run the checker to see the 404."
     ;;
   stalled)
     if [[ ! -f "$SCRIPT_DIR/ffmpeg.pid" ]]; then
